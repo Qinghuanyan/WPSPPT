@@ -93,6 +93,7 @@ function loadSource(file) {
     if (ext === '.pptx' || ext === '.pptm') {
       const deck = parsePptx(file);
       state.deck = deck;
+      state.doc = null;
       state.total = deck.slides.length;
       state.index = Math.min(state.index, Math.max(0, state.total - 1));
       state.extraNotes = {};
@@ -103,7 +104,9 @@ function loadSource(file) {
       log('[src] pptx', file, 'slides=', deck.slides.length, 'notes=', deck.withNotes);
     } else if (['.txt', '.md', '.markdown'].includes(ext)) {
       const doc = parseDoc(file);
+      state.deck = null;
       state.doc = doc;
+      state.total = doc.segments.length || 1;
       flash(`已载入文稿 ${doc.name}｜${doc.split ? doc.segments.length + ' 段（按 --- 分页）' : '整篇模式'}`);
       log('[src] doc', file, 'segments=', doc.segments.length);
     } else {
@@ -243,6 +246,8 @@ function createSettings() {
     settingsWin.focus();
     return;
   }
+  if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setAlwaysOnTop(false);
+
   settingsWin = new BrowserWindow({
     width: 500,
     height: 780,
@@ -253,7 +258,6 @@ function createSettings() {
     autoHideMenuBar: true,
     show: false,
     parent: null,
-    alwaysOnTop: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0F1319', symbolColor: '#C7D0DC', height: 40 },
     webPreferences: {
@@ -266,7 +270,10 @@ function createSettings() {
   settingsWin.setMenuBarVisibility(false);
   settingsWin.loadFile(path.join(ROOT, 'src', 'renderer', 'settings.html'));
   settingsWin.once('ready-to-show', () => { settingsWin.show(); broadcast(); });
-  settingsWin.on('closed', () => { settingsWin = null; });
+  settingsWin.on('closed', () => {
+    settingsWin = null;
+    if (overlayWin && !overlayWin.isDestroyed()) applyOverlayConfig();
+  });
 }
 
 function debounce(fn, ms) {

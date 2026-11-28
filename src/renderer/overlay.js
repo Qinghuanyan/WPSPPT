@@ -57,11 +57,15 @@ function slideOf(i) {
 function pageText(i) {
   const extra = S.extraNotes && S.extraNotes[i];
   if (extra) return extra;
+
+  // 有 PPT 就只认这一页的备注：无备注页显示提示，不拿别的文稿兜底
   const s = slideOf(i);
-  if (s && s.notes) return s.notes;
+  if (s) return s.notes || '';
+
+  // 没有 PPT 时，独立文稿才按页取段
   if (S.doc) {
-    if (S.doc.segments && S.doc.segments[i]) return S.doc.segments[i];
-    if (!S.doc.split) return S.doc.raw;
+    if (S.doc.split && S.doc.segments && S.doc.segments[i]) return S.doc.segments[i];
+    if (!S.deck) return S.doc.raw || '';
   }
   return '';
 }
@@ -101,26 +105,20 @@ function renderText() {
   lastTextKey = key;
 
   const frag = document.createDocumentFragment();
-  if (mode === 'follow' && S.deck) {
-    const tag = document.createElement('span');
-    tag.className = 'pageno';
-    tag.textContent = String(i + 1).padStart(2, '0');
-    frag.appendChild(tag);
-  }
 
   if (body) {
+    if (mode === 'follow' && S.deck) {
+      const tag = document.createElement('span');
+      tag.className = 'pageno';
+      tag.textContent = String(i + 1).padStart(2, '0');
+      frag.appendChild(tag);
+    }
     frag.appendChild(document.createTextNode(body));
-  } else {
-    const hint = document.createElement('span');
-    hint.className = 'hint';
-    hint.textContent = S.deck
-      ? '本页没有备注。可在 WPS 里给这一页补备注，或另载入一份独立文稿。'
-      : '等待 WPS 放映…';
-    frag.appendChild(hint);
   }
+  // 没有备注就留空：不拿别的文稿兜底，也不写提示语
 
   el.text.textContent = '';
-  el.text.appendChild(frag);
+  if (frag.childNodes.length) el.text.appendChild(frag);
 
   if (mode === 'follow' && lastIndex !== i) {
     scrollY = 0;

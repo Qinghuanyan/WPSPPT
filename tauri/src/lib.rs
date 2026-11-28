@@ -240,19 +240,41 @@ fn create_settings(app: &AppHandle) -> Result<(), String> {
         let _ = w.set_focus();
         return Ok(());
     }
+    // 提词窗是 screen-saver 级置顶，设置窗在被它盖住之前得先把它降一级；
+    // 设置窗本身不做全局置顶，否则会一直挡住别的程序。
+    let restore_topmost = shared_topmost(app);
+    if let Some(ov) = app.get_webview_window("overlay") {
+        let _ = ov.set_always_on_top(false);
+    }
+
     let win = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
         .title("WPS提词器 · 设置")
         .inner_size(500.0, 780.0)
         .min_inner_size(460.0, 560.0)
         .decorations(false)
         .resizable(true)
-        .always_on_top(true)
         .visible(true)
         .center()
         .build()
         .map_err(|e| e.to_string())?;
+
+    let app2 = app.clone();
+    win.on_window_event(move |e| {
+        if matches!(e, tauri::WindowEvent::Destroyed) {
+            if let Some(ov) = app2.get_webview_window("overlay") {
+                let _ = ov.set_always_on_top(restore_topmost);
+            }
+        }
+    });
+
     let _ = win.set_focus();
     Ok(())
+}
+
+fn shared_topmost(app: &AppHandle) -> bool {
+    let shared = app.state::<Shared>().inner().clone();
+    let inner = shared.lock().unwrap();
+    gb(&inner.cfg, &["win", "topmost"], true)
 }
 
 
@@ -645,6 +667,7 @@ fn load_source(app: &AppHandle, shared: &Shared, path: &Path) -> Result<(), Stri
             inner.total = deck.slides.len();
             inner.index = inner.index.min(inner.total.saturating_sub(1));
             inner.extra.clear();
+            inner.doc = None;          // 换 PPT 就丢掉文稿，避免无备注页被文稿兜底
             inner.deck = Some(deck);
             inner.cfg["source"] = json!({ "type": "pptx", "path": path.to_string_lossy() });
             save_cfg(&inner.cfg);
@@ -658,6 +681,9 @@ fn load_source(app: &AppHandle, shared: &Shared, path: &Path) -> Result<(), Stri
             } else {
                 format!("已载入文稿 {}｜整篇模式", doc.name)
             };
+            inner.deck = None;         // 换文稿就丢掉 PPT
+            inner.total = doc.segments.len().max(1);
+            inner.extra.clear();
             inner.doc = Some(doc);
             inner.cfg["source"] = json!({ "type": "doc", "path": path.to_string_lossy() });
             save_cfg(&inner.cfg);

@@ -15,6 +15,8 @@
 
 ## Recent Changes
 
+- 2026-11-29：v0.2.1。无备注页留空，不再拿文稿兜底；换稿源时清掉另一类；设置窗取消全局置顶，
+  打开时把提词窗临时降级、关闭后恢复。文档与界面文案按 `lieflat-less-ai-tone` 改过一遍。
 - 2026-11-28：新增 Rust/Tauri 2 后端（`tauri/`），前端抽出 `src/renderer/env.js` 双壳适配。编译产物 6.71 MB。
   构建要点：必须 `call vcvars64.bat`，否则 Git 的 `/usr/bin/link.exe` 抢在 MSVC 前面导致链接失败。
 - 2026-11-28：v0.1.0 Electron 版完成（WDA 隐藏、托盘、热键、pptx 解析、双模式、WPS 加载项 JSONP+信标、设置窗重做 P0→P2）。

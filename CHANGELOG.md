@@ -16,6 +16,11 @@ Rust / Tauri 2 后端落地，体积从 321 MB 降到 **6.71 MB**。
   `dist\tauri\`（exe + addon + tools + README）。
 - 验证：aff=17；`desktopCapturer` 抓屏里窗口缺失（`docs/shots/tauri-share-proof.png`）；桥返回 v0.2.0 且能推页。
 
+### 修正（发布后）
+- 悬浮窗圆角外有直角淡影：`.frame` 的外投影被窗口边界裁成矩形色带 → 去掉外投影，只留 1px 内高光。
+- 设置窗被提词窗（screen-saver 级置顶）盖住 → 设置窗也设为置顶（Tauri `.always_on_top(true)` / Electron `alwaysOnTop: true`）。
+- 次要文字对比度不足：`--faint` #66707E（3.48:1）→ #8B96A6（5.83:1），11px → 11.5px。
+
 ## v0.1.0 — 2026-11-28
 
 首个可用版本。

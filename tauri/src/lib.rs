@@ -246,6 +246,7 @@ fn create_settings(app: &AppHandle) -> Result<(), String> {
         .min_inner_size(460.0, 560.0)
         .decorations(false)
         .resizable(true)
+        .always_on_top(true)
         .visible(true)
         .center()
         .build()

@@ -253,6 +253,7 @@ function createSettings() {
     autoHideMenuBar: true,
     show: false,
     parent: null,
+    alwaysOnTop: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0F1319', symbolColor: '#C7D0DC', height: 40 },
     webPreferences: {

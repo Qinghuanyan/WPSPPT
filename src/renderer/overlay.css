@@ -12,7 +12,7 @@
   --fs: 24px;
   --lh: 1.55;
   --pad: 18px;
-  --hud-h: 34px;
+  --hud-h: 30px;
   --align: left;
   --font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
 }
@@ -154,7 +154,7 @@ body[data-mode="scroll"] .counter { display: none; }
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--pad) calc(var(--pad) + 4px) calc(var(--pad) + 6px) var(--pad);
+  padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px) calc(var(--pad) + 6px) calc(var(--pad) + 2px);
   scrollbar-width: none;
   cursor: default;
 }
@@ -205,7 +205,7 @@ body[data-mode="scroll"] .counter { display: none; }
 .btn {
   font: inherit;
   font-size: 12px;
-  padding: 7px 14px;
+  padding: 9px 16px;
   border-radius: 8px;
   border: 1px solid rgba(232, 176, 75, 0.55);
   background: rgba(232, 176, 75, 0.16);
@@ -224,8 +224,8 @@ body[data-mode="scroll"] .counter { display: none; }
 .progress {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.06);
+  height: 3px;
+  background: rgba(255, 255, 255, 0.07);
 }
 .progress i {
   display: block;
@@ -253,7 +253,7 @@ body[data-mode="scroll"] .counter { display: none; }
 .toast {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  bottom: 14px;
   transform: translate(-50%, 6px);
   max-width: 88%;
   padding: 6px 12px;

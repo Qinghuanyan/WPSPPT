@@ -10,11 +10,11 @@ Rust / Tauri 2 后端落地，体积从 321 MB 降到 **6.71 MB**。
   托盘菜单、全局热键（`tauri-plugin-global-shortcut`）、单实例、开机自启（`tauri-plugin-autostart`）、
   本机 HTTP 桥（`tiny_http`：`/ping`、`/ping.js` JSONP、`/event` POST+GET 信标、`/slide`、`/px.gif`）、
   pptx/doc 解析（`zip` crate + 字符串扫描）、配置持久化、16 个 `invoke` 命令。
-- 前端抽出 `src/renderer/env.js`：同一套 HTML/CSS/JS 同时跑 Electron（`window.tp`）与 Tauri（`window.__TAURI__`）；
+- 前端抽出 `src/renderer/env.js`：同一套 HTML/CSS/JS 同时跑 Electron（`window.tp`）和 Tauri（`window.__TAURI__`）。
   设置窗在 Tauri 下用自绘窗口按钮（`— □ ✕`），Electron 下仍用系统 `titleBarOverlay`。
 - 新增 `tools/build-tauri.ps1`：自动 `call vcvars64.bat`（否则 Git 的 `link.exe` 会顶掉 MSVC）→ 编译 → 组装
   `dist\tauri\`（exe + addon + tools + README）。
-- 验证：aff=17；`desktopCapturer` 抓屏里窗口缺失（`docs/shots/tauri-share-proof.png`）；桥返回 v0.2.0 且能推页。
+- 验证：aff=17。`desktopCapturer` 抓屏里窗口缺失（`docs/shots/tauri-share-proof.png`）。桥返回 v0.2.0，能推页。
 
 ### 修正（发布后）
 - 悬浮窗圆角外有直角淡影：`.frame` 的外投影被窗口边界裁成矩形色带 → 去掉外投影，只留 1px 内高光。

@@ -20,7 +20,7 @@ WPS 演示放映时，在本机屏幕上浮一层提词稿：**共享屏幕 / �
 ## 技术栈
 
 - 后端：**Rust**（Tauri 2）：窗口、托盘、全局热键、`SetWindowDisplayAffinity`、本机 HTTP 桥、pptx/doc 解析。
-- 前端：原生 **HTML / CSS / JavaScript**，无框架、无构建步骤；Electron 与 Tauri 同一套。
+- 前端：原生 **HTML / CSS / JavaScript**，没有框架，也不用构建。Electron 和 Tauri 共用这一套。
 - WPS 加载项：**JavaScript**（WPS JSA，`file://` 页面，JSONP + 图片信标绕开 CEF 跨源限制）。
 - 工具脚本：**PowerShell**（安装/卸载/打包/窗口探针）。
 
@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-portable.ps1
 `SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE=0x11)` → DWM 里 `CWindowContext` 的
 protected 位（`dwmredir!CWindowContext::HasProtectedContent`，bit 6 @ +0x114）。
 DXGI 桌面复制（OBS 显示器捕获、多数会议软件）与 `Windows.Graphics.Capture`（`getDisplayMedia`）
-读的都是这份合成结果，所以**两条链路都剔除**；GDI `BitBlt` 屏幕同样剔除（实测保护时绿色采样 0 / 不保护 7569）。
+读的都是这份合成结果，所以**两条链路都剔除**。屏幕走 GDI `BitBlt` 也一样剔除（实测保护时绿色采样 0，不保护 7569）。
 
 不拦的：手机拍屏、采集卡、部分远程桌面（不走 DWM）。
 
@@ -93,7 +93,7 @@ docs/shots/       自检截图与「共享不可见」证据
 
 ## 已知边界
 
-- WPS 首次加载加载项会弹信任框；脚本改动后会再弹一次「已被修改，是否继续加载」。
+- WPS 首次加载加载项会弹信任框。脚本改动后会再弹一次「已被修改，是否继续加载」。
 - 悬浮窗必须是独立进程：WPS 任务窗格是宿主进程内的子窗口，`SetWindowDisplayAffinity` 只对
   「窗口所属进程的顶层窗口」生效。
 - 本机 2560×1600 / 150% 缩放：Win32 坐标是 DIP，截图脚本要按 `scaleFactor` 换算。

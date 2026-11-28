@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>WpsTeleprompter</title></head>
+<body>
+<script>
+  // 带版本号加载，规避 WPS CEF 缓存旧脚本
+  (function () {
+    var V = "?v=" + Date.now();
+    var files = ["js/bridge.js", "js/ribbon.js"];
+    var i = 0;
+    function next() {
+      if (i >= files.length) return;
+      var s = document.createElement("script");
+      s.src = files[i++] + V;
+      s.onload = next;
+      s.onerror = next;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    next();
+  })();
+</script>
+</body>
+</html>

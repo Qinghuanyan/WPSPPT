@@ -1,0 +1,7 @@
+{
+  "name": "WpsTeleprompter",
+  "version": "1.0.0",
+  "addonType": "wpp",
+  "description": "WPS 演示提词器加载项：把放映页号推给本机悬浮窗",
+  "private": true
+}

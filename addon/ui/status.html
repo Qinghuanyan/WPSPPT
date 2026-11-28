@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>提词面板</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1c1c1e; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #b8860b; --ok: #16a34a; --bad: #dc2626; --card: #fafafa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17191d; --fg: #e8edf3; --muted: #9aa4b2; --line: #2b3038; --card: #1e2229; --accent: #e8b04b; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg); padding: 14px;
+    font: 13px/1.55 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  h1 { font-size: 13.5px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 11.5px; margin: 2px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row + .row { margin-top: 7px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .grow { flex: 1; min-width: 0; }
+  .k { color: var(--muted); font-size: 11.5px; }
+  .v { font-variant-numeric: tabular-nums; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button {
+    font: inherit; font-size: 12.5px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+    cursor: pointer; width: 100%; text-align: center;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .hint { color: var(--muted); font-size: 11.5px; line-height: 1.65; }
+  code { font-size: 11px; background: rgba(127,127,127,.14); padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div>
+    <h1>提词面板</h1>
+    <p class="sub" id="conn">正在检测悬浮窗…</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="k">放映</span><span class="grow v" id="show">—</span></div>
+    <div class="row"><span class="k">当前页</span><span class="grow v" id="page">—</span></div>
+    <div class="row"><span class="k">文稿</span><span class="grow v" id="deck" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
+  </div>
+
+  <div class="btns">
+    <button data-act="show">显示悬浮窗</button>
+    <button data-act="hide">老板键隐藏</button>
+    <button data-act="through">切换穿透</button>
+    <button data-act="scroll">暂停/继续</button>
+    <button data-act="follow">跟随翻页</button>
+    <button data-act="scroll-mode">整篇滚动</button>
+  </div>
+
+  <div class="card">
+    <div class="hint">
+      放映时自动跟随翻页。<br>
+      老板键 <b>Ctrl+Alt+H</b>，穿透 <b>Ctrl+Alt+T</b>，暂停滚动 <b>Ctrl+Alt+Space</b>。<br>
+      共享屏幕 / 录屏里看不到悬浮窗（WDA_EXCLUDEFROMCAPTURE）；手机拍屏、采集卡挡不住。
+    </div>
+  </div>
+
+<script>
+  var PORTS = [38911, 38912, 38913, 38914];
+  var base = "";
+
+  function req(method, url, body, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = 1200;
+    if (body) xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.onload = function () { cb(xhr.status, xhr.responseText); };
+    xhr.onerror = function () { cb(0, ""); };
+    xhr.ontimeout = function () { cb(0, ""); };
+    xhr.send(body || null);
+  }
+
+  function findPort(cb) {
+    var i = 0;
+    (function next() {
+      if (i >= PORTS.length) { base = ""; cb(false); return; }
+      var b = "http://127.0.0.1:" + PORTS[i++];
+      req("GET", b + "/ping", null, function (st, txt) {
+        if (st === 200) {
+          try { if (JSON.parse(txt).ok) { base = b; cb(true); return; } } catch (e) { }
+        }
+        next();
+      });
+    })();
+  }
+
+  function set(id, v) { document.getElementById(id).textContent = v; }
+
+  function refresh() {
+    findPort(function (ok) {
+      document.getElementById("conn").textContent = ok ? "已连接 " + base : "未连接：先启动 WPS提词器.exe";
+      document.getElementById("conn").style.color = ok ? "" : "var(--bad)";
+      if (!ok) { set("show", "—"); set("page", "—"); set("deck", "—"); return; }
+      req("GET", base + "/ping", null, function (st, txt) {
+        if (st !== 200) return;
+        try {
+          var j = JSON.parse(txt);
+          set("show", j.slideshow ? "放映中" : "未放映");
+          set("page", (j.index || 0) + " / " + (j.total || "?"));
+          set("deck", j.deck || "（未载入）");
+        } catch (e) { }
+      });
+    });
+  }
+
+  function send(obj) {
+    if (!base) return;
+    req("POST", base + "/event", JSON.stringify(obj), function () { setTimeout(refresh, 200); });
+  }
+
+  document.querySelectorAll("button[data-act]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var a = b.dataset.act;
+      if (!base) { refresh(); return; }
+      if (a === "show") send({ type: "show" });
+      else if (a === "hide") send({ type: "hide" });
+      else if (a === "through") send({ type: "through", on: true });
+      else if (a === "scroll") send({ type: "pauseToggle" });
+      else if (a === "follow") send({ type: "mode", mode: "follow" });
+      else if (a === "scroll-mode") send({ type: "mode", mode: "scroll" });
+    });
+  });
+
+  refresh();
+  setInterval(refresh, 1500);
+</script>
+</body>
+</html>

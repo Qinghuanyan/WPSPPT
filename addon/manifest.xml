@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JsPlugin>
+  <ApiVersion>1.0.0</ApiVersion>
+  <Name>WpsTeleprompter</Name>
+  <Description>WPS 演示放映时的本机提词悬浮窗（共享屏幕不可见）</Description>
+  <Functions>
+    <Uri>/functions.json</Uri>
+    <Namespace>WpsTeleprompter</Namespace>
+  </Functions>
+</JsPlugin>

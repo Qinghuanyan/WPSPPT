@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="OnAddinLoad">
+    <ribbon startFromScratch="false">
+        <tabs>
+            <tab id="tabTeleprompter" label="提词">
+                <group id="grpTpMain" label="提词悬浮窗">
+                    <button id="btnTpStart" label="启动提词" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                    <button id="btnTpStop" label="停止提词" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                    <button id="btnTpStatus" label="连接状态" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                </group>
+                <group id="grpTpView" label="悬浮窗">
+                    <button id="btnTpShow" label="显示" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                    <button id="btnTpThrough" label="鼠标穿透" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                    <button id="btnTpPane" label="提词面板" onAction="OnAction" getImage="GetImage" size="large" visible="true" enabled="true"/>
+                </group>
+            </tab>
+        </tabs>
+    </ribbon>
+</customUI>

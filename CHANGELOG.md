@@ -1,0 +1,30 @@
+# Changelog
+
+仅追加。版本号取 package.json（Tauri 版取 Cargo.toml）。
+
+## v0.2.0 — 2026-11-28
+
+Rust / Tauri 2 后端落地，体积从 321 MB 降到 **6.71 MB**。
+
+- 新增 `tauri/`：Cargo 工程 + `src/lib.rs`（约 1300 行），实现透明置顶窗、WDA 隐藏（`set_content_protected`）、
+  托盘菜单、全局热键（`tauri-plugin-global-shortcut`）、单实例、开机自启（`tauri-plugin-autostart`）、
+  本机 HTTP 桥（`tiny_http`：`/ping`、`/ping.js` JSONP、`/event` POST+GET 信标、`/slide`、`/px.gif`）、
+  pptx/doc 解析（`zip` crate + 字符串扫描）、配置持久化、16 个 `invoke` 命令。
+- 前端抽出 `src/renderer/env.js`：同一套 HTML/CSS/JS 同时跑 Electron（`window.tp`）与 Tauri（`window.__TAURI__`）；
+  设置窗在 Tauri 下用自绘窗口按钮（`— □ ✕`），Electron 下仍用系统 `titleBarOverlay`。
+- 新增 `tools/build-tauri.ps1`：自动 `call vcvars64.bat`（否则 Git 的 `link.exe` 会顶掉 MSVC）→ 编译 → 组装
+  `dist\tauri\`（exe + addon + tools + README）。
+- 验证：aff=17；`desktopCapturer` 抓屏里窗口缺失（`docs/shots/tauri-share-proof.png`）；桥返回 v0.2.0 且能推页。
+
+## v0.1.0 — 2026-11-28
+
+首个可用版本。
+
+- 悬浮窗：无边框透明置顶，WDA_EXCLUDEFROMCAPTURE（aff=17），托盘常驻，全局热键（老板键 / 穿透 / 滚动 / 翻页）。
+- 稿源：`.pptx` 备注解析（无依赖 zip + notesSlide body 占位符），独立 `.txt/.md`（`---` 分段）。
+- 模式：跟随放映页号 / 整篇滚动（速度可调、可暂停、到底停住）。
+- 外观：底色、不透明度、字号、行高、圆角、对齐，改后即时生效并持久化。
+- 本机桥：127.0.0.1:38911（占用自动顺延），`/ping`、`/ping.js`（JSONP）、`/event`（POST 与 GET 信标）、`/px.gif`。
+- WPS 加载项：离线安装，ribbon「提词」页签（启动 / 停止 / 状态 / 显示 / 穿透 / 面板），订阅 8 个放映事件，状态面板走同一条桥。
+- 工具：`install-addon.ps1` / `uninstall-addon.ps1`（publish.xml 自动备份）、`build-portable.ps1`、`winprobe.ps1`、`capture-screen.js`。
+- 设置窗 v2：`titleBarOverlay` 深色标题栏、三列滑杆布局、填充比例轨道、kbd 快捷键表、状态胶囊、底栏操作。

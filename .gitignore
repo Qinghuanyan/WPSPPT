@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+.probe/
+*.log
+.run/
+.tmp/
+
+# Rust / Tauri 构建产物
+tauri/target/
+tauri/gen/

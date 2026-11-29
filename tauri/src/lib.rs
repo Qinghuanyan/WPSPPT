@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -300,9 +300,9 @@ fn create_settings(app: &AppHandle) -> Result<(), String> {
         let _ = w.set_focus();
         return Ok(());
     }
-    // 提词窗是 screen-saver 级置顶，设置窗在被它盖住之前得先把它降一级；
-    // 设置窗本身不做全局置顶，否则会一直挡住别的程序。
-    let restore_topmost = shared_topmost(app);
+
+    // 提词窗是 screen-saver 级置顶，设置窗要露出来就得先把它降一级；
+    // 关掉设置窗（或下一次放映开始）再把置顶还回去。
     if let Some(ov) = app.get_webview_window("overlay") {
         let _ = ov.set_always_on_top(false);
     }
@@ -318,23 +318,27 @@ fn create_settings(app: &AppHandle) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
 
+    // 关窗/被销毁都视为「设置结束」，把提词窗置顶还回去
     let app2 = app.clone();
     win.on_window_event(move |e| {
-        if matches!(e, tauri::WindowEvent::Destroyed) {
+        let restore = matches!(
+            e,
+            tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
+        );
+        if restore {
             if let Some(ov) = app2.get_webview_window("overlay") {
-                let _ = ov.set_always_on_top(restore_topmost);
+                let shared = app2.state::<Shared>().inner().clone();
+                let top = {
+                    let inner = shared.lock().unwrap();
+                    gb(&inner.cfg, &["win", "topmost"], true)
+                };
+                let _ = ov.set_always_on_top(top);
             }
         }
     });
 
     let _ = win.set_focus();
     Ok(())
-}
-
-fn shared_topmost(app: &AppHandle) -> bool {
-    let shared = app.state::<Shared>().inner().clone();
-    let inner = shared.lock().unwrap();
-    gb(&inner.cfg, &["win", "topmost"], true)
 }
 
 
@@ -815,6 +819,9 @@ fn handle_event(app: &AppHandle, shared: &Shared, evt: &Value) {
             }
             let mut inner = shared.lock().unwrap();
             inner.slideshow = true;
+            // 放映一开始就把窗口属性重置一遍：置顶、防截屏、穿透状态按配置对齐，
+            // 免得之前开设置窗口把置顶降下去之后就再也没回来
+            apply_overlay_cfg(app, &inner);
             if let Some(t) = evt.get("total").and_then(|v| v.as_i64()) {
                 if t > 0 { inner.total = t as usize; }
             }

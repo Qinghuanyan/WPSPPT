@@ -847,6 +847,8 @@ fn handle_event(app: &AppHandle, shared: &Shared, evt: &Value) {
         }
         "slide" => {
             let mut inner = shared.lock().unwrap();
+            // 有翻页就说明在放映：万一 begin 事件丢了（加载项刚挂上），计时照样起表
+            inner.slideshow = true;
             if let Some(raw) = evt.get("index").and_then(|v| v.as_i64()) {
                 let zero = if raw >= 1 { raw - 1 } else { raw };
                 let total = inner.total.max(if let Some(d) = &inner.deck { d.slides.len() } else { 0 });
@@ -925,8 +927,18 @@ fn reply(req: tiny_http::Request, code: u16, ctype: &str, body: Vec<u8>) {
     let _ = req.respond(resp);
 }
 
-fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {
-    let mut port = start_port;
+/// 桥线程只负责收请求，真正的事件处理丢回主线程。
+/// 窗口 API（WebviewWindowBuilder::build / set_always_on_top 等）必须在主线程调，
+/// 在 HTTP 线程直接调会把桥线程卡死，后续事件（包括 start 计时）全部收不到。
+fn dispatch_event(app: &AppHandle, shared: &Shared, evt: Value) {
+    let a = app.clone();
+    let s = shared.clone();
+    if let Err(e) = app.run_on_main_thread(move || handle_event(&a, &s, &evt)) {
+        log_line(&format!("[bridge] dispatch failed: {e}"));
+    }
+}
+
+fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {    let mut port = start_port;
     let server = loop {
         match tiny_http::Server::http(("127.0.0.1", port)) {
             Ok(s) => break s,
@@ -997,7 +1009,7 @@ fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {
             ("GET", "/event") => {
                 let raw = param("j").unwrap_or_default();
                 if let Ok(evt) = serde_json::from_str::<Value>(&raw) {
-                    handle_event(&app, &shared, &evt);
+                    dispatch_event(&app, &shared, evt);
                 }
                 reply(request, 200, "application/json; charset=utf-8", b"{\"ok\":true}".to_vec());
             }
@@ -1006,9 +1018,9 @@ fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {
                 let total = param("total").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
                 let ss = param("ss");
                 if let Some(s) = ss.as_deref() {
-                    handle_event(&app, &shared, &json!({ "type": if s == "1" { "start" } else { "end" }, "total": total }));
+                    dispatch_event(&app, &shared, json!({ "type": if s == "1" { "start" } else { "end" }, "total": total }));
                 }
-                handle_event(&app, &shared, &json!({ "type": "slide", "index": i, "total": total }));
+                dispatch_event(&app, &shared, json!({ "type": "slide", "index": i, "total": total }));
                 reply(request, 200, "application/json; charset=utf-8", b"{\"ok\":true}".to_vec());
             }
             ("POST", "/event") => {
@@ -1016,7 +1028,7 @@ fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {
                 let mut req = request;
                 let _ = req.as_reader().take(1 << 20).read_to_string(&mut body);
                 if let Ok(evt) = serde_json::from_str::<Value>(&body) {
-                    handle_event(&app, &shared, &evt);
+                    dispatch_event(&app, &shared, evt);
                 }
                 reply(req, 200, "application/json; charset=utf-8", b"{\"ok\":true}".to_vec());
             }
@@ -1425,8 +1437,11 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
-                        let shared = app.state::<Shared>().inner().clone();
-                        handle_hotkey(app, &shared, &shortcut.to_string());
+                        // 热键回调不在主线程：同样丢回主线程再动窗口
+                        let a = app.clone();
+                        let s = app.state::<Shared>().inner().clone();
+                        let id = shortcut.to_string();
+                        let _ = app.run_on_main_thread(move || handle_hotkey(&a, &s, &id));
                     }
                 })
                 .build(),

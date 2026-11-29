@@ -7,7 +7,12 @@
 // 大载荷（未保存文稿的备注）才用 XHR，失败也不影响翻页同步。
 
 var TP = {
-    PORTS: [38911, 38912, 38913, 38914],
+    // 端口自愈：38911 起连续 21 个，够覆盖端口的顺延范围
+    PORTS: (function () {
+        var a = [];
+        for (var p = 38911; p <= 38931; p++) a.push(p);
+        return a;
+    })(),
     base: '',
     info: null,
     active: false,
@@ -73,6 +78,13 @@ function tpJsonp(base, cb, timeoutMs) {
 /* 发事件：小载荷用图片信标，大载荷用 XHR */
 function tpPost(obj) {
     if (!TP.base) return false;
+    // 连续 3 次发送失败就丢掉端口缓存，下次事件重新扫
+    TP.failCount = (TP.failCount || 0);
+    if (TP.failCount >= 3) {
+        tpForgetBase();
+        TP.failCount = 0;
+        return false;
+    }
     var s = JSON.stringify(obj);
     if (s.length > 1200) {
         try {
@@ -85,36 +97,55 @@ function tpPost(obj) {
     }
     try {
         var img = new Image();
+        img.onload = function () { TP.failCount = 0; };
+        img.onerror = function () { TP.failCount = (TP.failCount || 0) + 1; };
         img.src = TP.base + '/event?j=' + encodeURIComponent(s) + '&_=' + Date.now();
         return true;
     } catch (e) {
         TP.lastError = 'beacon: ' + e.message;
+        TP.failCount = (TP.failCount || 0) + 1;
         return false;
     }
 }
 
-/* 异步探测端口 */
+/* 异步探测端口：先试上次成功的端口，再按范围扫；成功后记住它 */
 function tpDiscover(cb) {
+    var order = TP.PORTS.slice();
+    var cached = 0;
+    try { cached = parseInt(localStorage.getItem('tp.port') || '0', 10) || 0; } catch (e) { }
+    if (cached && order.indexOf(cached) >= 0) {
+        order.splice(order.indexOf(cached), 1);
+        order.unshift(cached);
+    }
     var i = 0;
     (function next() {
-        if (i >= TP.PORTS.length) {
+        if (i >= order.length) {
             TP.base = '';
             TP.info = null;
             cb(false);
             return;
         }
-        var base = 'http://127.0.0.1:' + TP.PORTS[i++];
+        var port = order[i++];
+        var base = 'http://127.0.0.1:' + port;
         tpJsonp(base, function (d) {
             if (d && d.ok) {
                 TP.base = base;
                 TP.info = d;
                 TP.lastPingAt = Date.now();
+                try { localStorage.setItem('tp.port', String(port)); } catch (e) { }
                 cb(true);
             } else {
                 next();
             }
         });
     })();
+}
+
+/* 推事件失败时调用：清掉缓存端口，下次事件会重新扫 */
+function tpForgetBase() {
+    TP.base = '';
+    TP.info = null;
+    try { localStorage.removeItem('tp.port'); } catch (e) { }
 }
 
 /* ---------------- 取放映状态 ---------------- */

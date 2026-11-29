@@ -41,6 +41,7 @@ fn default_cfg() -> Value {
             "lockPosition": false
         },
         "scroll": { "auto": true, "speed": 26, "startDelay": 1200 },
+        "timer": { "enabled": true, "mode": "countdown", "minutes": 8 },
         "hotkeys": {
             "boss": "Control+Alt+H",
             "clickThrough": "Control+Alt+T",
@@ -130,6 +131,8 @@ pub struct Inner {
     pub playing: bool,
     pub overlay_visible: bool,
     pub port: u16,
+    pub bridge_started: u64,
+    pub last_addin: u64,
 }
 
 pub type Shared = Arc<Mutex<Inner>>;
@@ -154,6 +157,7 @@ fn snapshot(inner: &Inner) -> Value {
         "slideshow": inner.slideshow,
         "playing": inner.playing,
         "bridgePort": inner.port,
+        "timer": g(&inner.cfg, &["timer"]).cloned().unwrap_or(json!({})),
         "overlayVisible": inner.overlay_visible,
         "version": env!("CARGO_PKG_VERSION"),
         "cfgPath": cfg_path().to_string_lossy()
@@ -176,6 +180,51 @@ fn log_line(msg: &str) {
         use std::io::Write;
         let _ = writeln!(f, "[{}] {}", ts, msg);
     }
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetWindowDisplayAffinity(hwnd: isize, pdw: *mut u32) -> i32;
+}
+
+fn overlay_affinity(app: &AppHandle) -> u32 {
+    if let Some(w) = app.get_webview_window("overlay") {
+        if let Ok(h) = w.hwnd() {
+            let mut v: u32 = 0;
+            unsafe {
+                if GetWindowDisplayAffinity(h.0 as isize, &mut v) != 0 {
+                    return v;
+                }
+            }
+        }
+    }
+    0
+}
+
+fn webview2_version() -> String {
+    let roots = [
+        r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application",
+        r"C:\Program Files\Microsoft\EdgeWebView\Application",
+    ];
+    let mut best: Option<(Vec<u32>, String)> = None;
+    for root in roots {
+        if let Ok(rd) = std::fs::read_dir(root) {
+            for e in rd.flatten() {
+                let name = e.file_name().to_string_lossy().to_string();
+                let parts: Vec<u32> = name.split('.').filter_map(|x| x.parse().ok()).collect();
+                if parts.len() >= 3 {
+                    if best.as_ref().map(|(b, _)| parts > *b).unwrap_or(true) {
+                        best = Some((parts, name));
+                    }
+                }
+            }
+        }
+    }
+    best.map(|(_, n)| n).unwrap_or_default()
 }
 
 /* ============================ 窗口 ============================ */
@@ -737,6 +786,10 @@ fn move_page(app: &AppHandle, shared: &Shared, delta: i64) {
 fn handle_event(app: &AppHandle, shared: &Shared, evt: &Value) {
     let ty = evt.get("type").and_then(|v| v.as_str()).unwrap_or("");
     log_line(&format!("[bridge] {}", evt));
+    {
+        let mut inner = shared.lock().unwrap();
+        inner.last_addin = now_secs();
+    }
     match ty {
         "open" => {
             if let Some(p) = evt.get("path").and_then(|v| v.as_str()) {
@@ -745,6 +798,10 @@ fn handle_event(app: &AppHandle, shared: &Shared, evt: &Value) {
             }
         }
         "start" => {
+            let single = app.available_monitors().map(|m| m.len()).unwrap_or(0) < 2;
+            if single {
+                flash(app, "只有一块屏：提词窗也会出现在投影上");
+            }
             let mut inner = shared.lock().unwrap();
             inner.slideshow = true;
             if let Some(t) = evt.get("total").and_then(|v| v.as_i64()) {
@@ -867,7 +924,7 @@ fn serve_bridge(app: AppHandle, shared: Shared, start_port: u16) {
     {
         let mut inner = shared.lock().unwrap();
         inner.port = port;
-        save_cfg(&inner.cfg);
+        inner.bridge_started = now_secs();
     }
     log_line(&format!("[bridge] listening on 127.0.0.1:{}", port));
 
@@ -984,6 +1041,92 @@ fn base64_decode(s: &str) -> Vec<u8> {
         }
     }
     out
+}
+
+fn preflight_impl(app: &AppHandle, shared: &Shared) -> Value {
+    let (port, last_addin, deck_pages, doc_pages) = {
+        let inner = shared.lock().unwrap();
+        (
+            inner.port,
+            inner.last_addin,
+            inner.deck.as_ref().map(|d| d.slides.len()).unwrap_or(0),
+            inner.doc.as_ref().map(|d| d.segments.len()).unwrap_or(0),
+        )
+    };
+    let aff = overlay_affinity(app);
+    let displays = app.available_monitors().map(|m| m.len()).unwrap_or(0);
+    let overlay_visible = app
+        .get_webview_window("overlay")
+        .map(|w| w.is_visible().unwrap_or(false))
+        .unwrap_or(false);
+    let addin_age = if last_addin == 0 { u64::MAX } else { now_secs().saturating_sub(last_addin) };
+    let wv2 = webview2_version();
+
+    let checks = json!([
+        {
+            "id": "overlay", "label": "提词窗",
+            "state": if overlay_visible { "ok" } else { "warn" },
+            "detail": if overlay_visible { "窗口存在，已显示" } else { "窗口被隐藏，按 Ctrl+Alt+H 或托盘显示" }
+        },
+        {
+            "id": "protect", "label": "防截屏",
+            "state": if aff == 17 { "ok" } else { "fail" },
+            "detail": if aff == 17 { "affinity = 17（WDA_EXCLUDEFROMCAPTURE）".to_string() } else { format!("affinity = {}，共享屏幕会看到提词窗", aff) }
+        },
+        {
+            "id": "bridge", "label": "本机桥",
+            "state": if port > 0 { "ok" } else { "fail" },
+            "detail": if port > 0 { format!("127.0.0.1:{} 监听中", port) } else { "端口未绑定".to_string() }
+        },
+        {
+            "id": "addin", "label": "WPS 加载项",
+            "state": if addin_age <= 600 { "ok" } else if addin_age == u64::MAX { "warn" } else { "warn" },
+            "detail": if addin_age <= 600 {
+                format!("{} 秒前收到过放映事件", addin_age)
+            } else if addin_age == u64::MAX {
+                "还没收到过事件，装好加载项后放一次映即可".to_string()
+            } else {
+                format!("已有 {} 分钟没有事件，检查 WPS 是否在放映", addin_age / 60)
+            }
+        },
+        {
+            "id": "displays", "label": "显示器",
+            "state": if displays >= 2 { "ok" } else { "warn" },
+            "detail": if displays >= 2 {
+                format!("{} 块屏，用扩展模式把幻灯片放副屏即可", displays)
+            } else {
+                "只有一块屏，提词窗会一起投到幕布上".to_string()
+            }
+        },
+        {
+            "id": "webview2", "label": "WebView2",
+            "state": if wv2.is_empty() { "fail" } else { "ok" },
+            "detail": if wv2.is_empty() { "未找到运行时，去装一次 WebView2".to_string() } else { format!("版本 {}", wv2) }
+        },
+        {
+            "id": "source", "label": "稿源",
+            "state": if deck_pages > 0 || doc_pages > 0 { "ok" } else { "warn" },
+            "detail": if deck_pages > 0 {
+                format!("PPT {} 页", deck_pages)
+            } else if doc_pages > 0 {
+                format!("文稿 {} 段", doc_pages)
+            } else {
+                "还没载入稿源".to_string()
+            }
+        }
+    ]);
+
+    let mut worst = "ok";
+    if let Some(arr) = checks.as_array() {
+        for c in arr {
+            match c.get("state").and_then(|v| v.as_str()).unwrap_or("ok") {
+                "fail" => { worst = "fail"; break; }
+                "warn" if worst == "ok" => worst = "warn",
+                _ => {}
+            }
+        }
+    }
+    json!({ "summary": worst, "checks": checks })
 }
 
 /* ============================ 命令 ============================ */
@@ -1151,6 +1294,12 @@ fn toggle_protect(app: AppHandle, state: tauri::State<Shared>) -> bool {
 }
 
 #[tauri::command]
+fn preflight(app: AppHandle, state: tauri::State<Shared>) -> Value {
+    let shared: Shared = state.inner().clone();
+    preflight_impl(&app, &shared)
+}
+
+#[tauri::command]
 fn open_cfg_dir() { open_dir(cfg_path().parent().map(|p| p.to_path_buf())); }
 
 #[tauri::command]
@@ -1239,6 +1388,8 @@ pub fn run() {
         playing: true,
         overlay_visible: true,
         port: 0,
+        bridge_started: 0,
+        last_addin: 0,
     }));
 
     let shared_setup = shared.clone();
@@ -1325,6 +1476,7 @@ pub fn run() {
             toggle_click_through,
             toggle_protect,
             open_cfg_dir,
+            preflight,
             log_msg
         ])
         .run(tauri::generate_context!())

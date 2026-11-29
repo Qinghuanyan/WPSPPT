@@ -9,7 +9,7 @@ const el = {
   empty: $('empty'), counter: $('counter'), modeChip: $('modeChip'),
   sourceName: $('sourceName'), liveDot: $('liveDot'), btnPlay: $('btnPlay'),
   progress: $('progress'), progressBar: $('progressBar'), resize: $('resize'),
-  toast: $('toast')
+  toast: $('toast'), timer: $('timer')
 };
 
 let S = null;            // 主进程快照
@@ -192,6 +192,59 @@ function toast(msg) {
   }, 1800);
 }
 
+/* ---------------- 计时 ---------------- */
+// 只显示数字：放映开始起表，放映结束停表；不支持手动开始/暂停。
+
+let timerStartAt = 0;
+let timerPrevShow = false;
+let timerTicker = null;
+
+function timerCfg() {
+  const t = (S && S.config && S.config.timer) || {};
+  return {
+    enabled: t.enabled !== false,
+    mode: t.mode === 'countup' ? 'countup' : 'countdown',
+    minutes: Math.max(1, Number(t.minutes) || 8)
+  };
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.round(Math.abs(sec)));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+function paintTimer() {
+  const box = el.timer;
+  if (!box) return;
+  const c = timerCfg();
+  if (!c.enabled || !S || !S.slideshow || !timerStartAt) {
+    box.hidden = true;
+    box.className = 'timer';
+    return;
+  }
+  const elapsed = (Date.now() - timerStartAt) / 1000;
+  box.hidden = false;
+  if (c.mode === 'countdown') {
+    const remain = c.minutes * 60 - elapsed;
+    box.textContent = remain < 0 ? '+' + fmtClock(remain) : fmtClock(remain);
+    box.className = 'timer' + (remain <= 30 ? ' danger' : remain <= 120 ? ' warn' : '');
+  } else {
+    box.textContent = fmtClock(elapsed);
+    box.className = 'timer';
+  }
+}
+
+function syncTimer() {
+  if (!S) return;
+  if (S.slideshow && !timerPrevShow) timerStartAt = Date.now();
+  if (!S.slideshow) timerStartAt = 0;
+  timerPrevShow = !!S.slideshow;
+  paintTimer();
+  if (!timerTicker) timerTicker = setInterval(paintTimer, 500);
+}
+
 /* ---------------- 主流程 ---------------- */
 
 function render() {
@@ -199,6 +252,7 @@ function render() {
   applyConfig(S.config);
   renderText();
   renderChrome();
+  syncTimer();
   lastMode = S.config.mode;
 }
 

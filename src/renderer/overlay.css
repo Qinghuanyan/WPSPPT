@@ -291,3 +291,20 @@ body.through .frame::after {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* 计时：只读数字，不承担任何动作 */
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  padding: 0 2px;
+  transition: color 180ms ease;
+}
+.timer[hidden] { display: none; }
+.timer.warn { color: #F2C06B; }
+.timer.danger { color: #FF7C6B; animation: timer-blink 1s steps(2, start) infinite; }
+@keyframes timer-blink { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .timer.danger { animation: none; } }

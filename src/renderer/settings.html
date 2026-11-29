@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
-<title>WPS提词器 · 设置</title>
+<title>WPS提词器 · 控制面板</title>
 <link rel="stylesheet" href="settings.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
     <span class="mark" aria-hidden="true"></span>
     <div class="brand-text" data-tauri-drag-region>
       <span class="brand-name">WPS提词器</span>
-      <span class="brand-ver" id="verLine">v0.1.0</span>
+      <span class="brand-ver" id="verLine">v0.2.2</span>
     </div>
   </div>
   <div class="appbar-right">
@@ -33,158 +33,230 @@
   </div>
 </header>
 
-<main>
-  <section class="sec">
-    <div class="sec-head">
-      <h2>稿源</h2>
-      <span class="sec-hint" id="srcHint">PPT 备注优先</span>
-    </div>
-    <div class="card">
-      <div class="src">
-        <span class="src-badge" id="srcBadge">—</span>
-        <div class="src-body">
-          <div class="src-name" id="srcName">未载入</div>
-          <div class="src-path" id="srcPath">点下面的按钮载入 PPT 备注或独立文稿</div>
+<div class="shell">
+  <nav class="rail" role="tablist" aria-label="控制面板分页">
+    <button class="rail-item" role="tab" data-pane="src" aria-selected="true">稿源</button>
+    <button class="rail-item" role="tab" data-pane="look" aria-selected="false">外观</button>
+    <button class="rail-item" role="tab" data-pane="timer" aria-selected="false">计时</button>
+    <button class="rail-item" role="tab" data-pane="behave" aria-selected="false">行为</button>
+    <button class="rail-item" role="tab" data-pane="diag" aria-selected="false">诊断</button>
+  </nav>
+
+  <main id="main">
+    <!-- 稿源 -->
+    <section class="pane" data-pane="src">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>稿源</h2>
+          <span class="sec-hint" id="srcHint">PPT 备注优先</span>
+        </div>
+        <div class="card">
+          <div class="src">
+            <span class="src-badge" id="srcBadge">—</span>
+            <div class="src-body">
+              <div class="src-name" id="srcName">未载入</div>
+              <div class="src-path" id="srcPath">点下面的按钮载入 PPT 备注或独立文稿</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btnPptx" class="btn btn-primary">载入 PPT…</button>
+            <button id="btnDoc" class="btn">载入文稿…</button>
+            <button id="btnReload" class="btn btn-quiet">重新载入</button>
+            <button id="btnClear" class="btn btn-danger">清除</button>
+          </div>
+          <p class="help">PPT 读「备注」页。独立文稿用 <code>---</code> 分段，一段对一页。不分段就整篇滚动。</p>
         </div>
       </div>
-      <div class="btn-row">
-        <button id="btnPptx" class="btn btn-primary">载入 PPT…</button>
-        <button id="btnDoc" class="btn">载入文稿…</button>
-        <button id="btnReload" class="btn btn-quiet">重新载入</button>
-        <button id="btnClear" class="btn btn-danger">清除</button>
-      </div>
-      <p class="help">PPT 读「备注」页。独立文稿用 <code>---</code> 分段，一段对一页。不分段就整篇滚动。</p>
-    </div>
-  </section>
+    </section>
 
-  <section class="sec">
-    <h2>显示</h2>
-    <div class="card">
-      <div class="row">
-        <span class="row-label">模式</span>
-        <div class="seg" id="segMode" role="tablist" aria-label="显示模式">
-          <button data-v="follow" role="tab">跟随翻页</button>
-          <button data-v="scroll" role="tab">整篇滚动</button>
+    <!-- 外观 -->
+    <section class="pane" data-pane="look" hidden>
+      <div class="sec">
+        <h2>外观</h2>
+        <div class="card">
+          <div class="row">
+            <span class="row-label">模式</span>
+            <div class="seg" id="segMode" role="tablist" aria-label="显示模式">
+              <button data-v="follow" role="tab">跟随翻页</button>
+              <button data-v="scroll" role="tab">整篇滚动</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-label">底色</span>
+            <div class="swatches" id="swatches">
+              <button class="sw" data-color="#0E1116" style="--c:#0E1116" title="墨黑" aria-label="墨黑"></button>
+              <button class="sw" data-color="#101B14" style="--c:#101B14" title="深松" aria-label="深松"></button>
+              <button class="sw" data-color="#1A1208" style="--c:#1A1208" title="深棕" aria-label="深棕"></button>
+              <button class="sw" data-color="#0B1220" style="--c:#0B1220" title="深蓝" aria-label="深蓝"></button>
+              <button class="sw" data-color="#1C1C22" style="--c:#1C1C22" title="石墨" aria-label="石墨"></button>
+              <label class="sw sw-custom" title="自定义颜色">
+                <input type="color" id="colorPicker" value="#0E1116" aria-label="自定义底色">
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-label">不透明度</span>
+            <input type="range" id="alpha" class="range" min="10" max="100" step="1" value="82" aria-label="背景不透明度">
+            <output class="row-val" id="vAlpha">82%</output>
+          </div>
+
+          <div class="row">
+            <span class="row-label">字号</span>
+            <input type="range" id="font" class="range" min="14" max="56" step="1" value="24" aria-label="字号">
+            <output class="row-val" id="vFont">24</output>
+          </div>
+
+          <div class="row">
+            <span class="row-label">行高</span>
+            <input type="range" id="lh" class="range" min="1.1" max="2.4" step="0.05" value="1.55" aria-label="行高">
+            <output class="row-val" id="vLh">1.55</output>
+          </div>
+
+          <div class="row">
+            <span class="row-label">圆角</span>
+            <input type="range" id="radius" class="range" min="0" max="28" step="1" value="14" aria-label="圆角">
+            <output class="row-val" id="vRadius">14</output>
+          </div>
+
+          <div class="row">
+            <span class="row-label">对齐</span>
+            <div class="seg" id="segAlign">
+              <button data-v="left">左对齐</button>
+              <button data-v="center">居中</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 计时 -->
+    <section class="pane" data-pane="timer" hidden>
+      <div class="sec">
+        <div class="sec-head">
+          <h2>计时</h2>
+          <span class="sec-hint" id="timerHint">放映开始自动计时</span>
+        </div>
+        <div class="card">
+          <div class="switch-row">
+            <div class="switch-text">
+              <b>放映时显示计时</b>
+              <small>只在提词窗右上角显示数字，不触发任何动作。放映开始时起表，结束停表。</small>
+            </div>
+            <input type="checkbox" id="swTimer" checked aria-label="放映时显示计时">
+          </div>
+
+          <div class="row">
+            <span class="row-label">方式</span>
+            <div class="seg" id="segTimerMode" role="tablist" aria-label="计时方式">
+              <button data-v="countdown" role="tab">倒计时</button>
+              <button data-v="countup" role="tab">正计时</button>
+            </div>
+          </div>
+
+          <div class="row" id="rowTimerMin">
+            <span class="row-label">时长</span>
+            <input type="range" id="timerMin" class="range" min="1" max="60" step="1" value="8" aria-label="倒计时时长（分钟）">
+            <output class="row-val" id="vTimerMin">8 分</output>
+          </div>
+
+          <p class="help">倒计时剩 2 分钟变琥珀色，剩 30 秒变红并闪烁。超时后显示 <code>+00:12</code> 这样继续走。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 行为 -->
+    <section class="pane" data-pane="behave" hidden>
+      <div class="sec">
+        <h2>行为</h2>
+        <div class="card">
+          <div class="switch-row">
+            <div class="switch-text">
+              <b>共享屏幕不可见</b>
+              <small>WDA_EXCLUDEFROMCAPTURE。腾讯会议、钉钉、飞书、OBS 全屏共享都抓不到。手机拍屏和采集卡挡不住。</small>
+            </div>
+            <input type="checkbox" id="swProtect" checked aria-label="共享屏幕不可见">
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-text">
+              <b>鼠标穿透</b>
+              <small>点击落到下面的幻灯片。穿透后窗口点不动，按 Ctrl+Alt+T 切回。</small>
+            </div>
+            <input type="checkbox" id="swThrough" aria-label="鼠标穿透">
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-text">
+              <b>自动滚动</b>
+              <small>内容超出一屏时按速度往下滚，滚到底停住。</small>
+            </div>
+            <input type="checkbox" id="swAuto" checked aria-label="自动滚动">
+          </div>
+
+          <div class="row">
+            <span class="row-label">滚动速度</span>
+            <input type="range" id="speed" class="range" min="4" max="160" step="2" value="26" aria-label="滚动速度">
+            <output class="row-val" id="vSpeed">26</output>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-text">
+              <b>锁定位置</b>
+              <small>防止放映时误拖窗口。</small>
+            </div>
+            <input type="checkbox" id="swLock" aria-label="锁定位置">
+          </div>
+
+          <div class="btn-row">
+            <button id="btnReset" class="btn btn-quiet">重置窗口位置</button>
+            <button id="btnOpenCfg" class="btn btn-quiet">打开配置目录</button>
+          </div>
         </div>
       </div>
 
-      <div class="row">
-        <span class="row-label">底色</span>
-        <div class="swatches" id="swatches">
-          <button class="sw" data-color="#0E1116" style="--c:#0E1116" title="墨黑" aria-label="墨黑"></button>
-          <button class="sw" data-color="#101B14" style="--c:#101B14" title="深松" aria-label="深松"></button>
-          <button class="sw" data-color="#1A1208" style="--c:#1A1208" title="深棕" aria-label="深棕"></button>
-          <button class="sw" data-color="#0B1220" style="--c:#0B1220" title="深蓝" aria-label="深蓝"></button>
-          <button class="sw" data-color="#1C1C22" style="--c:#1C1C22" title="石墨" aria-label="石墨"></button>
-          <label class="sw sw-custom" title="自定义颜色">
-            <input type="color" id="colorPicker" value="#0E1116" aria-label="自定义底色">
-          </label>
+      <div class="sec">
+        <h2>快捷键</h2>
+        <div class="card">
+          <dl class="keys" id="keys"></dl>
+          <p class="help">全局生效，WPS 放映时不抢焦点。改动需编辑 <code>config.json</code> 的 <code>hotkeys</code> 后重启。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 诊断 -->
+    <section class="pane" data-pane="diag" hidden>
+      <div class="sec">
+        <div class="sec-head">
+          <h2>上场前自检</h2>
+          <span class="sec-hint" id="preflightSummary">—</span>
+        </div>
+
+        <div class="card">
+          <div class="diag-list" id="preflightList"></div>
+          <div class="btn-row">
+            <button id="btnPreflight" class="btn btn-primary">重新检测</button>
+            <button id="btnCopyDiag" class="btn btn-quiet">复制诊断</button>
+          </div>
         </div>
       </div>
 
-      <div class="row">
-        <span class="row-label">不透明度</span>
-        <input type="range" id="alpha" class="range" min="10" max="100" step="1" value="82" aria-label="背景不透明度">
-        <output class="row-val" id="vAlpha">82%</output>
-      </div>
-
-      <div class="row">
-        <span class="row-label">字号</span>
-        <input type="range" id="font" class="range" min="14" max="56" step="1" value="24" aria-label="字号">
-        <output class="row-val" id="vFont">24</output>
-      </div>
-
-      <div class="row">
-        <span class="row-label">行高</span>
-        <input type="range" id="lh" class="range" min="1.1" max="2.4" step="0.05" value="1.55" aria-label="行高">
-        <output class="row-val" id="vLh">1.55</output>
-      </div>
-
-      <div class="row">
-        <span class="row-label">圆角</span>
-        <input type="range" id="radius" class="range" min="0" max="28" step="1" value="14" aria-label="圆角">
-        <output class="row-val" id="vRadius">14</output>
-      </div>
-
-      <div class="row">
-        <span class="row-label">对齐</span>
-        <div class="seg" id="segAlign">
-          <button data-v="left">左对齐</button>
-          <button data-v="center">居中</button>
+      <div class="sec">
+        <h2>关于</h2>
+        <div class="card">
+          <dl class="about">
+            <dt>版本</dt><dd id="aVer">—</dd>
+            <dt>加载项</dt><dd id="aAddon">—</dd>
+            <dt>防截屏</dt><dd id="aAff">—</dd>
+            <dt>配置</dt><dd id="aCfg">—</dd>
+          </dl>
+          <p class="help">本机自用工具。加载项源码在项目 <code>addon/</code>，安装与卸载见 <code>tools/</code>。</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>行为</h2>
-    <div class="card">
-      <div class="switch-row">
-        <div class="switch-text">
-          <b>共享屏幕不可见</b>
-          <small>WDA_EXCLUDEFROMCAPTURE。腾讯会议、钉钉、飞书、OBS 全屏共享都抓不到。手机拍屏和采集卡挡不住。</small>
-        </div>
-        <input type="checkbox" id="swProtect" checked aria-label="共享屏幕不可见">
-      </div>
-
-      <div class="switch-row">
-        <div class="switch-text">
-          <b>鼠标穿透</b>
-          <small>点击落到下面的幻灯片。穿透后窗口点不动，按 Ctrl+Alt+T 切回。</small>
-        </div>
-        <input type="checkbox" id="swThrough" aria-label="鼠标穿透">
-      </div>
-
-      <div class="switch-row">
-        <div class="switch-text">
-          <b>自动滚动</b>
-          <small>内容超出一屏时按速度往下滚，滚到底停住。</small>
-        </div>
-        <input type="checkbox" id="swAuto" checked aria-label="自动滚动">
-      </div>
-
-      <div class="row">
-        <span class="row-label">滚动速度</span>
-        <input type="range" id="speed" class="range" min="4" max="160" step="2" value="26" aria-label="滚动速度">
-        <output class="row-val" id="vSpeed">26</output>
-      </div>
-
-      <div class="switch-row">
-        <div class="switch-text">
-          <b>锁定位置</b>
-          <small>防止放映时误拖窗口。</small>
-        </div>
-        <input type="checkbox" id="swLock" aria-label="锁定位置">
-      </div>
-
-      <div class="btn-row">
-        <button id="btnReset" class="btn btn-quiet">重置窗口位置</button>
-        <button id="btnOpenCfg" class="btn btn-quiet">打开配置目录</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>快捷键</h2>
-    <div class="card">
-      <dl class="keys" id="keys"></dl>
-      <p class="help">全局生效，WPS 放映时不抢焦点。改动需编辑 <code>config.json</code> 的 <code>hotkeys</code> 后重启。</p>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>关于</h2>
-    <div class="card">
-      <dl class="about">
-        <dt>版本</dt><dd id="aVer">—</dd>
-        <dt>加载项</dt><dd id="aAddon">—</dd>
-        <dt>防截屏</dt><dd id="aAff">—</dd>
-        <dt>配置</dt><dd id="aCfg">—</dd>
-      </dl>
-      <p class="help">本机自用工具。加载项源码在项目 <code>addon/</code>，安装与卸载见 <code>tools/</code>。</p>
-    </div>
-  </section>
-</main>
+    </section>
+  </main>
+</div>
 
 <footer class="appfoot">
   <span class="status" id="status" role="status">就绪</span>

@@ -2,16 +2,20 @@
 
 ## Current State
 
-2026-11-28：**v0.2.0**（Rust/Tauri 2）与 v0.1.0（Electron）并存，同一份前端、同一份配置。
+2026-11-29：**v0.2.2**（Rust/Tauri 2）。答辩向的三件事已落地：放映计时、单屏提醒、上场前自检。
+
+- 计时：HUD 右侧 `mm:ss`，随 `start`/`end` 事件起停，倒计时剩 2 分钟转琥珀、30 秒转红闪烁，超时显示 `+00:12`。只显示数字，不做任何动作。
+- 控制面板：左侧五项分页（稿源 / 外观 / 计时 / 行为 / 诊断），设置窗 500×780 不再是一长条滚动。
+- 自检：逐项检查提词窗、防截屏（真读 `GetWindowDisplayAffinity`）、本机桥、加载项最近事件、显示器数量、WebView2 版本、稿源页数；顶部汇总三档。
+- 端口自愈：加载项扫 38911–38931，记住上次端口，连续失败 3 次清缓存重扫。
+- 单屏提醒：`start` 且显示器 < 2 时提示「提词窗也会出现在投影上」。
 
 - Rust 版：`dist\tauri\WPS提词器.exe`，**6.71 MB** 单文件。`set_content_protected` 生效（aff=17）。
-  `desktopCapturer` 抓屏里该窗口整块缺失（证据 `docs/shots/tauri-share-proof.png`）。桥、托盘、热键、pptx 解析都跑通了。
-- Electron 版：`dist\win-unpacked\WPS提词器.exe`，321 MB（裁掉多余 locale 后），作为回退。
+  `desktopCapturer` 抓屏里该窗口整块缺失（证据 `docs/shots/tauri-share-proof.png`）。
+- Electron 版：`dist\win-unpacked\WPS提词器.exe`，321 MB，作为回退（无自检面板）。
 - 腾讯会议共享整屏实测：对方画面里没有提词窗（用户 2026-11-28 验证）。
-- WPS 12.8.2.18913 加载「提词」页签成功，`SlideShowNextSlide` 能把页号推到悬浮窗。`Ctrl+Alt+T` 穿透后 exstyle 含 `WS_EX_TRANSPARENT`。
-- 设置窗：`titleBarOverlay`（Electron）/ 自绘窗口按钮（Tauri），三列滑杆布局，kbd 快捷键表。
 
-待办：钉钉/飞书补测、多屏扩展下默认落点、语音跟读（暂不做）、把 WPS 加载项也换成 TS 可选（当前原生 JS 够用）。
+待办：钉钉/飞书补测、多屏扩展下默认落点、手机看稿（局域网）、当前句高亮、稿子标记语法。
 
 ## Recent Changes
 

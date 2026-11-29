@@ -113,6 +113,16 @@ function render(snap) {
   $('swAuto').checked = !!cfg.scroll.auto;
   $('swLock').checked = !!cfg.win.lockPosition;
 
+  // 计时
+  const tm = cfg.timer || { enabled: true, mode: 'countdown', minutes: 8 };
+  $('swTimer').checked = tm.enabled !== false;
+  setSeg($('segTimerMode'), tm.mode === 'countup' ? 'countup' : 'countdown');
+  $('timerMin').value = Math.max(1, Number(tm.minutes) || 8);
+  $('vTimerMin').textContent = (Number(tm.minutes) || 8) + ' 分';
+  fillOf($('timerMin'));
+  $('rowTimerMin').hidden = tm.mode === 'countup';
+  $('timerHint').textContent = tm.mode === 'countup' ? '从 00:00 往上走' : (tm.enabled === false ? '已关闭' : '剩余时间，到点变色');
+
   // 快捷键
   $('keys').innerHTML = KEY_ROWS
     .map(([k, label]) => `<dt>${label}</dt><dd>${humanKeys(cfg.hotkeys[k])}</dd>`)
@@ -283,10 +293,98 @@ $('btnOpenCfg').addEventListener('click', () => api.openCfg());
 $('btnHideAll').addEventListener('click', () => api.hideOverlay());
 $('btnQuit').addEventListener('click', () => api.quit());
 
+/* ---------------- 分页 ---------------- */
+
+const PANE_KEY = 'tp.pane';
+
+function showPane(name, remember) {
+  document.querySelectorAll('.rail-item').forEach((b) => {
+    b.setAttribute('aria-selected', String(b.dataset.pane === name));
+  });
+  document.querySelectorAll('.pane').forEach((p) => {
+    p.hidden = p.dataset.pane !== name;
+  });
+  if ($('main')) $('main').scrollTop = 0;
+  if (remember) { try { localStorage.setItem(PANE_KEY, name); } catch (e) { } }
+  if (name === 'diag') loadPreflight();
+}
+
+document.querySelectorAll('.rail-item').forEach((b) => {
+  b.addEventListener('click', () => showPane(b.dataset.pane, true));
+});
+
+/* ---------------- 计时 ---------------- */
+
+$('swTimer').addEventListener('change', (ev) => patch({ timer: { enabled: ev.target.checked } }));
+
+$('segTimerMode').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-v]');
+  if (!b) return;
+  $('rowTimerMin').hidden = b.dataset.v === 'countup';
+  patch({ timer: { mode: b.dataset.v } });
+});
+
+const patchTimerMin = soon((v) => patch({ timer: { minutes: v } }), 120);
+$('timerMin').addEventListener('input', (ev) => {
+  const v = Number(ev.target.value);
+  $('vTimerMin').textContent = v + ' 分';
+  fillOf(ev.target);
+  patchTimerMin(v);
+});
+
+/* ---------------- 诊断 ---------------- */
+
+const STATE_TEXT = { ok: '正常', warn: '注意', fail: '异常' };
+
+async function loadPreflight() {
+  const summary = $('preflightSummary');
+  if (!api.preflight) {
+    summary.textContent = '仅 Rust 版支持自检';
+    summary.removeAttribute('data-state');
+    $('preflightList').innerHTML = '<div class="diag-item" data-state="warn"><span class="diag-dot"></span><div><div class="diag-name">自检不可用</div><div class="diag-detail">当前运行的是 Electron 版，自检面板只在 Rust 版提供。</div></div></div>';
+    return;
+  }
+  let data;
+  try { data = await api.preflight(); } catch (e) { data = null; }
+  if (!data || !data.checks) { summary.textContent = '检测失败'; return; }
+
+  summary.textContent = data.summary === 'ok' ? '全部正常' : data.summary === 'warn' ? '有需要注意的项' : '有异常项';
+  summary.setAttribute('data-state', data.summary);
+
+  $('preflightList').innerHTML = data.checks.map((c) => (
+    '<div class="diag-item" data-state="' + c.state + '">' +
+    '<span class="diag-dot" aria-hidden="true"></span>' +
+    '<div><div class="diag-name">' + c.label + '　<span style="color:var(--faint);font-size:11px">' + (STATE_TEXT[c.state] || '') + '</span></div>' +
+    '<div class="diag-detail">' + c.detail + '</div></div></div>'
+  )).join('');
+  diagCache = data;
+}
+
+let diagCache = null;
+
+$('btnPreflight').addEventListener('click', loadPreflight);
+
+$('btnCopyDiag').addEventListener('click', async () => {
+  if (!diagCache) await loadPreflight();
+  if (!diagCache) return;
+  const text = 'WPS提词器 ' + diagCache.checks.map((c) => c.label + '=' + c.state + '(' + c.detail + ')').join(' | ');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('诊断信息已复制');
+  } catch (e) {
+    toast('复制失败，请手动截图');
+  }
+});
+
 async function refresh() {
   render(await api.getState());
 }
 
 api.onState(renderLive);
 
-refresh();
+// 记住上次看的分页
+let lastPane = 'src';
+try { lastPane = localStorage.getItem(PANE_KEY) || 'src'; } catch (e) { }
+if (!document.querySelector('.pane[data-pane="' + lastPane + '"]')) lastPane = 'src';
+
+refresh().then(() => showPane(lastPane, false));

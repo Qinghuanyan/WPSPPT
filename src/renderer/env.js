@@ -38,6 +38,7 @@
     hideOverlay: () => invoke('hide_overlay'),
     quit: () => invoke('quit_app'),
     resetBounds: () => invoke('reset_bounds'),
+    preflight: () => invoke('preflight'),
 
     setSize: (w, h) => invoke('set_size', { w, h }),
     page: (delta) => invoke('page', { delta }),

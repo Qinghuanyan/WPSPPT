@@ -272,21 +272,22 @@ body[data-mode="scroll"] .counter { display: none; }
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- 穿透态：HUD 收起，纯文本 ---------- */
+/* ---------- 穿透态：按钮收掉，计时和页码留着 ---------- */
 
-body.through .hud { opacity: 0; pointer-events: none; }
+body.through .hud { pointer-events: none; background: rgba(9, 12, 16, 0.55); }
+body.through .hud-actions .ico { display: none; }
 body.through .frame { border-color: transparent; box-shadow: none; }
 body.through .resize { display: none; }
-body.through .stage { padding-top: calc(var(--pad) + 4px); }
+body.through .timer { font-size: 13px; }
 
-body.through .frame::after {
-  content: "穿透中";
-  position: absolute;
-  top: 6px; right: 8px;
+.through-tag {
+  display: none;
   font-size: 9.5px;
   letter-spacing: 0.08em;
-  color: rgba(232, 237, 243, 0.28);
+  color: rgba(232, 237, 243, 0.34);
+  padding: 0 2px;
 }
+body.through .through-tag { display: inline; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

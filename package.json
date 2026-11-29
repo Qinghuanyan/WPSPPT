@@ -1,7 +1,7 @@
 {
   "name": "wps-teleprompter",
   "productName": "WPS提词器",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "WPS 演示放映时的本机提词悬浮窗：支持 PPT 备注 / 独立文稿，跟随翻页或整篇滚动，可调透明度与底色，共享屏幕/录屏不可见",
   "main": "src/main/main.js",
@@ -16,6 +16,7 @@
     "electron": "44.7.0"
   }
 }
+
 
 
 

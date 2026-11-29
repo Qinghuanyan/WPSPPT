@@ -40,6 +40,21 @@ function setSeg(sel, value) {
   });
 }
 
+/* 计时：配置用秒；老配置是 minutes，这里兼容一下 */
+function timerSeconds(t) {
+  if (!t) return 480;
+  if (Number(t.seconds) > 0) return Number(t.seconds);
+  if (Number(t.minutes) > 0) return Number(t.minutes) * 60;
+  return 480;
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.round(Math.abs(Number(sec) || 0)));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+}
+
 function markSwatch(color) {
   const c = String(color || '').toUpperCase();
   $('swatches').querySelectorAll('.sw[data-color]').forEach((b) => {
@@ -114,13 +129,12 @@ function render(snap) {
   $('swLock').checked = !!cfg.win.lockPosition;
 
   // 计时
-  const tm = cfg.timer || { enabled: true, mode: 'countdown', minutes: 8 };
+  const tm = cfg.timer || { enabled: true, mode: 'countdown', seconds: 480 };
   $('swTimer').checked = tm.enabled !== false;
   setSeg($('segTimerMode'), tm.mode === 'countup' ? 'countup' : 'countdown');
-  $('timerMin').value = Math.max(1, Number(tm.minutes) || 8);
-  $('vTimerMin').textContent = (Number(tm.minutes) || 8) + ' 分';
-  fillOf($('timerMin'));
-  $('rowTimerMin').hidden = tm.mode === 'countup';
+  $('timerSec').value = timerSeconds(tm);
+  $('vTimerSec').textContent = fmtClock(timerSeconds(tm));
+  $('rowTimerSec').hidden = tm.mode === 'countup';
   $('timerHint').textContent = tm.mode === 'countup' ? '从 00:00 往上走' : (tm.enabled === false ? '已关闭' : '剩余时间，到点变色');
 
   // 快捷键
@@ -320,16 +334,39 @@ $('swTimer').addEventListener('change', (ev) => patch({ timer: { enabled: ev.tar
 $('segTimerMode').addEventListener('click', (ev) => {
   const b = ev.target.closest('button[data-v]');
   if (!b) return;
-  $('rowTimerMin').hidden = b.dataset.v === 'countup';
+  $('rowTimerSec').hidden = b.dataset.v === 'countup';
   patch({ timer: { mode: b.dataset.v } });
 });
 
-const patchTimerMin = soon((v) => patch({ timer: { minutes: v } }), 120);
-$('timerMin').addEventListener('input', (ev) => {
-  const v = Number(ev.target.value);
-  $('vTimerMin').textContent = v + ' 分';
-  fillOf(ev.target);
-  patchTimerMin(v);
+/* 时长直接输入秒数：输入时只更新预览，失焦/回车才写配置 */
+const TIMER_MIN = 10;
+const TIMER_MAX = 7200;
+
+function clampSec(v) {
+  const n = Math.round(Number(v));
+  if (!isFinite(n)) return 480;
+  return Math.min(TIMER_MAX, Math.max(TIMER_MIN, n));
+}
+
+const patchTimerSec = soon((v) => patch({ timer: { seconds: v } }), 260);
+
+$('timerSec').addEventListener('input', (ev) => {
+  const raw = ev.target.value;
+  if (raw === '') { $('vTimerSec').textContent = '—'; return; }
+  const n = Number(raw);
+  if (!isFinite(n) || n < TIMER_MIN || n > TIMER_MAX) { $('vTimerSec').textContent = '超范围'; return; }
+  $('vTimerSec').textContent = fmtClock(n);
+});
+
+$('timerSec').addEventListener('change', (ev) => {
+  const v = clampSec(ev.target.value);
+  ev.target.value = v;
+  $('vTimerSec').textContent = fmtClock(v);
+  patchTimerSec(v);
+});
+
+$('timerSec').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.target.blur(); }
 });
 
 /* ---------------- 诊断 ---------------- */

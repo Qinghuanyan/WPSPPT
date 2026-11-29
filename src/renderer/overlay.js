@@ -204,7 +204,8 @@ function timerCfg() {
   return {
     enabled: t.enabled !== false,
     mode: t.mode === 'countup' ? 'countup' : 'countdown',
-    minutes: Math.max(1, Number(t.minutes) || 8)
+    // 配置以秒为准；老配置可能只有 minutes
+    seconds: Math.max(10, Number(t.seconds) || (Number(t.minutes) ? Number(t.minutes) * 60 : 480))
   };
 }
 
@@ -227,7 +228,7 @@ function paintTimer() {
   const elapsed = (Date.now() - timerStartAt) / 1000;
   box.hidden = false;
   if (c.mode === 'countdown') {
-    const remain = c.minutes * 60 - elapsed;
+    const remain = c.seconds - elapsed;
     box.textContent = remain < 0 ? '+' + fmtClock(remain) : fmtClock(remain);
     box.className = 'timer' + (remain <= 30 ? ' danger' : remain <= 120 ? ' warn' : '');
   } else {

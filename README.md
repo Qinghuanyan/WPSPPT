@@ -2,7 +2,10 @@
 
 [![release](https://img.shields.io/github/v/release/Qinghuanyan/WPSPPT)](https://github.com/Qinghuanyan/WPSPPT/releases/latest)
 
-下载：**[Releases · v0.2.0](https://github.com/Qinghuanyan/WPSPPT/releases/tag/v0.2.0)**（`WPS-Teleprompter-v0.2.0-win-x64.zip`，2.4 MB，含 exe + 加载项 + 工具）
+下载：**[Releases · v0.2.3](https://github.com/Qinghuanyan/WPSPPT/releases/tag/v0.2.3)**（`WPS-Teleprompter-v0.2.3-win-x64.zip`，2.4 MB，含 exe + 加载项 + 工具）
+
+放映时自带计时：HUD 右侧 `mm:ss`，放映开始起表、结束停表，时长按**秒**输入（10–7200）。
+控制面板分五页（稿源 / 外观 / 计时 / 行为 / 诊断），诊断页是上场前的七项自检。
 
 WPS 演示放映时，在本机屏幕上浮一层提词稿：**共享屏幕 / 录屏里看不到，自己看得见**。
 腾讯会议实测通过（共享整屏，提词窗不出现在对方画面里）。

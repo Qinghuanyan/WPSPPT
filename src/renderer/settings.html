@@ -155,13 +155,16 @@
             </div>
           </div>
 
-          <div class="row" id="rowTimerMin">
+          <div class="row" id="rowTimerSec">
             <span class="row-label">时长</span>
-            <input type="range" id="timerMin" class="range" min="1" max="60" step="1" value="8" aria-label="倒计时时长（分钟）">
-            <output class="row-val" id="vTimerMin">8 分</output>
+            <span class="num-field">
+              <input type="number" id="timerSec" class="num-input" min="10" max="7200" step="10" inputmode="numeric" aria-label="倒计时时长（秒）">
+              <span class="num-unit">秒</span>
+            </span>
+            <output class="row-val" id="vTimerSec">08:00</output>
           </div>
 
-          <p class="help">倒计时剩 2 分钟变琥珀色，剩 30 秒变红并闪烁。超时后显示 <code>+00:12</code> 这样继续走。</p>
+          <p class="help">直接输入秒数，10–7200 秒。倒计时剩 2 分钟变琥珀色，剩 30 秒变红并闪烁。超时后显示 <code>+00:12</code> 这样继续走。</p>
         </div>
       </div>
     </section>

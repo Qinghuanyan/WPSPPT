@@ -41,7 +41,7 @@ fn default_cfg() -> Value {
             "lockPosition": false
         },
         "scroll": { "auto": true, "speed": 26, "startDelay": 1200 },
-        "timer": { "enabled": true, "mode": "countdown", "minutes": 8 },
+        "timer": { "enabled": true, "mode": "countdown", "seconds": 480 },
         "hotkeys": {
             "boss": "Control+Alt+H",
             "clickThrough": "Control+Alt+T",
@@ -85,6 +85,7 @@ fn load_cfg() -> Value {
             deep_merge(&mut cfg, &v);
         }
     }
+    migrate_cfg(&mut cfg);
     cfg
 }
 
@@ -92,6 +93,16 @@ fn save_cfg(cfg: &Value) {
     let p = cfg_path();
     if let Some(dir) = p.parent() { let _ = std::fs::create_dir_all(dir); }
     let _ = std::fs::write(&p, serde_json::to_string_pretty(cfg).unwrap_or_default());
+}
+
+/// 老配置里计时用的是 minutes，迁移成 seconds（配置以秒为准）
+fn migrate_cfg(cfg: &mut Value) {
+    let secs = cfg.get("timer").and_then(|t| t.get("seconds")).and_then(|v| v.as_f64());
+    if secs.is_none() {
+        if let Some(m) = cfg.get("timer").and_then(|t| t.get("minutes")).and_then(|v| v.as_f64()) {
+            cfg["timer"]["seconds"] = json!(m * 60.0);
+        }
+    }
 }
 
 fn g<'a>(v: &'a Value, path: &[&str]) -> Option<&'a Value> {
